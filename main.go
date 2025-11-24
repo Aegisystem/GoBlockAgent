@@ -76,7 +76,7 @@ func connect(name, code, host string) {
 }
 
 func runCommand(cmd string) string {
-	out, err := exec.Command("bash", "-c", cmd).CombinedOutput()
+	out, err := exec.Command("cmd", "/C", cmd).CombinedOutput()
 	if err != nil {
 		return fmt.Sprintf("error: %v\noutput: %s", err, string(out))
 	}
