@@ -1,10 +1,10 @@
 package main
 
 import (
+	"agent/commands"
 	"bufio"
 	"fmt"
 	"os"
-	"os/exec"
 	"strings"
 	"time"
 
@@ -53,18 +53,28 @@ func connect(name, code, host string) {
 		}()
 
 		for {
-			var incoming Msg
-			if err := ws.ReadJSON(&incoming); err != nil {
+			var msg Msg
+			if err := ws.ReadJSON(&msg); err != nil {
 				fmt.Println("Conexión perdida:", err)
 				break
 			}
-			switch incoming.Type {
+			switch msg.Type {
 			case "cmd":
-				fmt.Println("Ejecutando comando:", incoming.Cmd)
-				output := runCommand(incoming.Cmd)
+				fmt.Println("Ejecutando comando:", msg.Cmd)
+				cmd, err := commands.Get(msg.Cmd)
+				if err != nil {
+					ws.WriteJSON(Msg{
+						Type: "cmd_result",
+						Cmd:  fmt.Sprintf("Comando desconocido: %s", msg.Cmd),
+					})
+					continue
+				}
+
+				output, _ := cmd.Execute()
+
 				fmt.Println("SALIDA DEL COMANDO:\n", output)
 			default:
-				fmt.Println("Tipo de mensaje desconocido:", incoming.Type)
+				fmt.Println("Tipo de mensaje desconocido:", msg.Type)
 			}
 		}
 
@@ -73,14 +83,6 @@ func connect(name, code, host string) {
 
 		time.Sleep(3 * time.Second)
 	}
-}
-
-func runCommand(cmd string) string {
-	out, err := exec.Command("cmd", "/C", cmd).CombinedOutput()
-	if err != nil {
-		return fmt.Sprintf("error: %v\noutput: %s", err, string(out))
-	}
-	return string(out)
 }
 
 func ask(prompt string) string {
